@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Decolonial Repair Network — 3D Model</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #f5f3ef; font-family: Georgia, serif; color: #222; }
+.page { max-width: 1240px; margin: 0 auto; padding: 18px 14px 40px; }
+
+h1 { font-size: 26px; color: #0D9488; text-align: center; letter-spacing: .5px; }
+.sub { text-align: center; font-size: 14px; color: #777; font-style: italic; margin: 6px 0 16px; }
+
+#stage {
+  position: relative;
+  width: 100%; height: 720px;
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 4px 20px rgba(0,0,0,.09);
+  overflow: hidden;
+  cursor: grab;
+}
+#stage.dragging { cursor: grabbing; }
+#stage canvas { display: block; }
+
+.stage-hint {
+  position: absolute; left: 14px; bottom: 12px;
+  font-size: 12px; color: #999; font-style: italic;
+  pointer-events: none;
+}
+.spin-toggle {
+  position: absolute; right: 14px; bottom: 12px;
+  padding: 6px 14px; border: 1px solid #ccc; border-radius: 16px;
+  background: rgba(255,255,255,.9); color: #555;
+  font-family: Georgia, serif; font-size: 12px; cursor: pointer;
+}
+.spin-toggle:hover { background: #fff; color: #222; }
+
+.button-panel { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; margin: 20px 0 16px; }
+.btn {
+  padding: 9px 18px; border: none; border-radius: 22px;
+  color: white; font-size: 13px; font-weight: 700;
+  cursor: pointer; font-family: Georgia, serif; letter-spacing: .3px;
+  transition: transform .15s, box-shadow .15s;
+  box-shadow: 0 2px 6px rgba(0,0,0,.22);
+}
+.btn:hover { transform: translateY(-2px); box-shadow: 0 5px 13px rgba(0,0,0,.3); }
+.btn.active {
+  transform: translateY(-1px) scale(1.07);
+  box-shadow: 0 6px 18px rgba(0,0,0,.38);
+  outline: 3px solid rgba(255,255,255,.75); outline-offset: 1px;
+}
+
+.info-card {
+  background: white; border-radius: 12px;
+  padding: 20px 28px; max-width: 700px; margin: 0 auto;
+  display: none; box-shadow: 0 4px 18px rgba(0,0,0,.1);
+  border-left: 5px solid #0D9488;
+  animation: fadeUp .2s ease;
+}
+@keyframes fadeUp { from { opacity:0; transform: translateY(5px);} to { opacity:1; transform:none; } }
+.info-card h2 { font-size: 20px; margin-bottom: 9px; }
+.info-card p  { font-size: 14px; line-height: 1.78; color: #333; }
+</style>
+</head>
+<body>
+<div class="page">
+
+<h1>Decolonial Repair Network</h1>
+<p class="sub">Six domains, six meeting places, one center — drag to turn the model, click any sphere to read it</p>
+
+<div id="stage">
+  <div class="stage-hint">Move near the model to hold it still · click a label or sphere to read it · drag to orbit · scroll to zoom</div>
+  <button class="spin-toggle" id="spin-toggle">Pause spin</button>
+</div>
+
+<div class="button-panel">
+  <button class="btn" id="btn-Cultural"    style="background:#7C3AED" onclick="activate('Cultural')">Cultural</button>
+  <button class="btn" id="btn-Action"      style="background:#DC2626" onclick="activate('Action')">Action</button>
+  <button class="btn" id="btn-Story"       style="background:#D97706" onclick="activate('Story')">Story</button>
+  <button class="btn" id="btn-Political"   style="background:#2563EB" onclick="activate('Political')">Political</button>
+  <button class="btn" id="btn-Agency"      style="background:#4338CA" onclick="activate('Agency')">Agency</button>
+  <button class="btn" id="btn-Spiritual"   style="background:#0284C7" onclick="activate('Spiritual')">Spiritual</button>
+  <button class="btn" id="btn-Grounding"   style="background:#92400E" onclick="activate('Grounding')">Grounding</button>
+  <button class="btn" id="btn-Ecological"  style="background:#15803D" onclick="activate('Ecological')">Ecological</button>
+  <button class="btn" id="btn-Empowerment" style="background:#0F766E" onclick="activate('Empowerment')">Empowerment</button>
+  <button class="btn" id="btn-Growth"      style="background:#65A30D" onclick="activate('Growth')">Growth</button>
+  <button class="btn" id="btn-Educational" style="background:#C2410C" onclick="activate('Educational')">Educational</button>
+  <button class="btn" id="btn-Mutual"      style="background:#166534" onclick="activate('Mutual')">Mutual</button>
+  <button class="btn" id="btn-Mission"     style="background:#0D9488" onclick="activate('Mission')">Our Mission</button>
+</div>
+
+<div class="info-card" id="info-card">
+  <h2 id="info-title"></h2>
+  <p  id="info-text"></p>
+</div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ─────────────────────────────────────────────
+   Content — same descriptions as the 2D diagram
+   ───────────────────────────────────────────── */
+const desc = {
+  Cultural:
+    "Honoring, preserving, and celebrating Indigenous cultural practices, arts, languages, and traditions as acts of decolonial healing and solidarity.",
+  Action:
+    "Taking concrete, meaningful action in solidarity with Indigenous peoples — showing up, speaking out, and committing resources to decolonial work.",
+  Story:
+    "Centering Indigenous stories and voices as sources of knowledge, history, and healing. Sharing and listening across communities to build deeper understanding.",
+  Political:
+    "Engaging in political organizing, advocacy, and action to dismantle colonial policies and systems, and to advance Indigenous sovereignty.",
+  Agency:
+    "Supporting the agency and self-determination of Indigenous communities — following their lead and amplifying their decision-making power.",
+  Spiritual:
+    "Grounding decolonial work in spiritual practice, honoring Indigenous sacred traditions, and attending to collective spiritual wellbeing.",
+  Grounding:
+    "Finding grounding in land, place, and spiritual practice. Connecting to the earth as a foundation for healing and sustained solidarity work.",
+  Ecological:
+    "Healing the land and restoring right relationships with the natural world. Supporting Indigenous-led environmental stewardship and land care.",
+  Empowerment:
+    "Building power and capacity within communities — developing leadership, skills, and collective agency for long-term, self-determined change.",
+  Growth:
+    "Cultivating personal and collective growth through ongoing learning, reflection, and deepening relationships across difference.",
+  Educational:
+    "Decolonizing education by learning and teaching true histories, Indigenous knowledge systems, and pathways toward a just and healed future.",
+  Mutual:
+    "Practicing mutual aid — sharing resources, offering support, and building reciprocal relationships across communities without conditions.",
+  Mission:
+    "Non-Native individuals, communities and organizations striving to be good allies to Indigenous People actively working to repair the harms of colonization in the Midwest."
+};
+
+const colors = {
+  Cultural:'#7C3AED', Action:'#DC2626',     Story:'#D97706',
+  Political:'#2563EB', Agency:'#4338CA',    Spiritual:'#0284C7',
+  Grounding:'#92400E', Ecological:'#15803D', Empowerment:'#0F766E',
+  Growth:'#65A30D',    Educational:'#C2410C', Mutual:'#166534',
+  Mission:'#0D9488'
+};
+
+/* Fill tints (lighter face color for the glass) */
+const tints = {
+  Cultural:'#A78BFA', Political:'#93C5FD', Spiritual:'#7DD3FC',
+  Mutual:'#86EFAC',   Ecological:'#6EE7B7', Educational:'#FDBA74',
+  Mission:'#99F6E4',
+  Action:'#FCA5A5',   Story:'#FCD34D',     Agency:'#A5B4FC',
+  Grounding:'#D4A574', Empowerment:'#5EEAD4', Growth:'#BEF264'
+};
+
+/* Geometry — the 2D rosette opened up: everything larger, and the petals
+   pushed further apart so the lenses where they meet read clearly.
+   Petals still overlap each other (D < 2·PR) and still reach across the
+   center sphere (D < PR + CR), so the topology of the diagram is intact. */
+const D = 3.40, PR = 2.10, CR = 1.90, OR_ = 0.80, OD = 2.944;   // OD = D·cos30°
+
+const domains = [
+  { key:'Cultural',    deg: 90 },
+  { key:'Spiritual',   deg: 30 },
+  { key:'Ecological',  deg:330 },
+  { key:'Educational', deg:270 },
+  { key:'Mutual',      deg:210 },
+  { key:'Political',   deg:150 }
+];
+const meetings = [
+  { key:'Story',       deg: 60 },
+  { key:'Grounding',   deg:  0 },
+  { key:'Growth',      deg:300 },
+  { key:'Empowerment', deg:240 },
+  { key:'Agency',      deg:180 },
+  { key:'Action',      deg:120 }
+];
+
+/* ─────────────────────────────────────────────
+   Scene
+   ───────────────────────────────────────────── */
+const stage = document.getElementById('stage');
+let W = stage.clientWidth, H = stage.clientHeight;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xffffff);
+
+const camera = new THREE.PerspectiveCamera(42, W / H, 0.1, 200);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(W, H);
+renderer.sortObjects = true;
+stage.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+const key = new THREE.DirectionalLight(0xffffff, 0.75);  key.position.set(4, 6, 8);   scene.add(key);
+const rim = new THREE.DirectionalLight(0xffffff, 0.40);  rim.position.set(-6, -3, -5); scene.add(rim);
+
+const world = new THREE.Group();      // spins
+scene.add(world);
+
+const pickable = [];                  // sphere meshes
+const labelPickable = [];             // label sprites — clicked far more often
+const parts = {};                     // key → { mesh, label, baseOpacity }
+
+function pos(deg, dist) {
+  const t = deg * Math.PI / 180;
+  return new THREE.Vector3(Math.cos(t) * dist, Math.sin(t) * dist, 0);
+}
+
+function makeLabel(text, size) {
+  const pad = 8, font = `bold ${size}px Arial, Helvetica, sans-serif`;
+  const c = document.createElement('canvas');
+  const g = c.getContext('2d');
+  g.font = font;
+  const w = Math.ceil(g.measureText(text).width) + pad * 2;
+  const h = size + pad * 2;
+  c.width = w * 2; c.height = h * 2;          // 2× for crispness
+  const g2 = c.getContext('2d');
+  g2.scale(2, 2);
+  g2.font = font;
+  g2.textAlign = 'center';
+  g2.textBaseline = 'middle';
+  g2.lineWidth = 4; g2.strokeStyle = 'rgba(255,255,255,.95)';
+  g2.strokeText(text, w / 2, h / 2);
+  g2.fillStyle = '#1a1a1a';
+  g2.fillText(text, w / 2, h / 2);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.minFilter = THREE.LinearFilter;
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: tex, transparent: true, depthTest: false, depthWrite: false
+  }));
+  const scale = 0.021;                         // world units per css px
+  spr.scale.set(w * scale, h * scale, 1);
+  spr.renderOrder = 999;
+  return spr;
+}
+
+function addSphere(key, center, radius, opacity, labelSize, labelAt) {
+  const geo = new THREE.SphereGeometry(radius, 44, 32);
+  const mat = new THREE.MeshPhongMaterial({
+    color: new THREE.Color(tints[key]),
+    specular: 0xffffff, shininess: 70,
+    transparent: true, opacity: opacity,
+    depthWrite: false, side: THREE.DoubleSide
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.copy(center);
+  mesh.userData.key = key;
+  mesh.userData.radius = radius;
+  world.add(mesh);
+  pickable.push(mesh);
+
+  const label = makeLabel(key === 'Mission' ? 'Our Mission' : key, labelSize);
+  label.position.copy(labelAt);
+  label.userData.key = key;
+  world.add(label);
+  labelPickable.push(label);
+
+  parts[key] = { mesh, label, baseOpacity: opacity };
+}
+
+/* Six domain spheres */
+domains.forEach(d => {
+  addSphere(d.key, pos(d.deg, D), PR, 0.28, 26, pos(d.deg, D + PR + 0.55));
+});
+
+/* Six meeting-place spheres */
+meetings.forEach(m => {
+  addSphere(m.key, pos(m.deg, OD), OR_, 0.55, 19, pos(m.deg, OD).add(new THREE.Vector3(0, 0, OR_ + 0.45)));
+});
+
+/* Center — Mission */
+addSphere('Mission', new THREE.Vector3(0, 0, 0), CR, 0.30, 22, new THREE.Vector3(0, 0, CR + 0.55));
+
+/* A soft solid core so the center reads as the heart of the form */
+const core = new THREE.Mesh(
+  new THREE.SphereGeometry(0.42, 32, 24),
+  new THREE.MeshPhongMaterial({ color: 0x0D9488, emissive: 0x0D9488, emissiveIntensity: 0.45, shininess: 90 })
+);
+world.add(core);
+
+/* ─────────────────────────────────────────────
+   Camera orbit (hand-rolled — no OrbitControls)
+   ───────────────────────────────────────────── */
+let zoomFactor = 1, theta = 0.35, phi = 1.30;   // phi measured from +Y axis
+let autoSpin = true, hovering = false;
+
+/* Pull the camera back far enough that the whole rosette + labels fit,
+   whatever the stage aspect ratio is (handles narrow windows too). */
+const CONTENT_HALF_EXTENT = 7.9;
+function fitRadius() {
+  const t = Math.tan(camera.fov * Math.PI / 360);
+  return Math.max(CONTENT_HALF_EXTENT / t, CONTENT_HALF_EXTENT / (t * camera.aspect)) * 1.03;
+}
+function placeCamera() {
+  const radius = fitRadius() * zoomFactor;
+  camera.position.set(
+    radius * Math.sin(phi) * Math.sin(theta),
+    radius * Math.cos(phi),
+    radius * Math.sin(phi) * Math.cos(theta)
+  );
+  camera.lookAt(0, 0, 0);
+}
+placeCamera();
+
+let dragging = false, moved = 0, lastX = 0, lastY = 0;
+const el = renderer.domElement;
+
+el.addEventListener('pointerdown', e => {
+  dragging = true; moved = 0; lastX = e.clientX; lastY = e.clientY;
+  stage.classList.add('dragging');
+  el.setPointerCapture(e.pointerId);
+});
+/* The model holds still while the pointer is near it, and starts turning again
+   once the pointer is HOVER_MARGIN_PX past the edge of the nearest sphere or
+   label — no need to move all the way off the panel. */
+const HOVER_MARGIN_PX = 70;
+const _v = new THREE.Vector3();
+
+function nearModel(e) {
+  const r = el.getBoundingClientRect();
+  const px = e.clientX - r.left, py = e.clientY - r.top;
+  const halfH = r.height / 2;
+  const tanF = Math.tan(camera.fov * Math.PI / 360);
+  let nearest = Infinity;
+
+  const check = (obj, worldRadius) => {
+    obj.getWorldPosition(_v);
+    const distCam = camera.position.distanceTo(_v);
+    _v.project(camera);
+    const sx = ( _v.x * 0.5 + 0.5) * r.width;
+    const sy = (-_v.y * 0.5 + 0.5) * r.height;
+    const screenR = worldRadius * halfH / (tanF * Math.max(distCam, 0.001));
+    const gap = Math.hypot(px - sx, py - sy) - screenR;   // 0 or less = on top of it
+    if (gap < nearest) nearest = gap;
+  };
+
+  for (const m of pickable)      check(m, m.userData.radius);
+  for (const l of labelPickable) check(l, Math.max(l.scale.x, l.scale.y) * 0.5);
+
+  return nearest < HOVER_MARGIN_PX;
+}
+
+el.addEventListener('pointerleave', () => { hovering = false; el.style.cursor = ''; });
+
+el.addEventListener('pointermove', e => {
+  if (!dragging) {
+    hovering = nearModel(e);
+    el.style.cursor = keyUnder(e) ? 'pointer' : '';
+    return;
+  }
+  const dx = e.clientX - lastX, dy = e.clientY - lastY;
+  moved += Math.abs(dx) + Math.abs(dy);
+  lastX = e.clientX; lastY = e.clientY;
+  theta -= dx * 0.006;
+  phi   -= dy * 0.006;
+  phi = Math.max(0.20, Math.min(Math.PI - 0.20, phi));
+  placeCamera();
+});
+el.addEventListener('pointerup', e => {
+  dragging = false;
+  stage.classList.remove('dragging');
+  if (moved < 6) pick(e);
+});
+el.addEventListener('pointercancel', () => { dragging = false; stage.classList.remove('dragging'); });
+
+el.addEventListener('wheel', e => {
+  e.preventDefault();
+  zoomFactor = Math.max(0.45, Math.min(2.2, zoomFactor + e.deltaY * 0.0012));
+  placeCamera();
+}, { passive: false });
+
+/* ─────────────────────────────────────────────
+   Picking + info card
+   ───────────────────────────────────────────── */
+const ray = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+let current = null;
+
+const _c = new THREE.Vector3();
+
+function aimAt(e) {
+  const r = el.getBoundingClientRect();
+  ndc.x =  ((e.clientX - r.left) / r.width)  * 2 - 1;
+  ndc.y = -((e.clientY - r.top)  / r.height) * 2 + 1;
+  ray.setFromCamera(ndc, camera);                 // also sets ray.camera, needed for sprites
+}
+
+/* Which key is under the pointer?
+   1. Labels win — they sit on top of everything and are the obvious target.
+   2. Otherwise, among every sphere the ray passes through, choose the one
+      the ray passes closest to the CENTER of, measured in units of that
+      sphere's own radius. Without this, a huge translucent domain sphere in
+      front always swallows the small meeting sphere you were aiming at. */
+function keyUnder(e) {
+  aimAt(e);
+
+  const labelHits = ray.intersectObjects(labelPickable, false);
+  if (labelHits.length) return labelHits[0].object.userData.key;
+
+  const hits = ray.intersectObjects(pickable, false);
+  if (!hits.length) return null;
+
+  let best = null, bestScore = Infinity;
+  const seen = new Set();
+  for (const h of hits) {
+    const o = h.object;
+    if (seen.has(o.uuid)) continue;              // front + back face of same sphere
+    seen.add(o.uuid);
+    o.getWorldPosition(_c);
+    const score = ray.ray.distanceToPoint(_c) / o.userData.radius;
+    if (score < bestScore) { bestScore = score; best = o; }
+  }
+  return best ? best.userData.key : null;
+}
+
+function pick(e) {
+  const key = keyUnder(e);
+  if (key) activate(key);
+  else if (current) activate(current);            // click empty space → clear
+}
+
+function setHighlight(key, on) {
+  const p = parts[key];
+  if (!p) return;
+  p.mesh.material.opacity = on ? Math.min(0.92, p.baseOpacity + 0.42) : p.baseOpacity;
+  p.mesh.material.emissive = new THREE.Color(on ? colors[key] : 0x000000);
+  p.mesh.material.emissiveIntensity = on ? 0.30 : 0;
+  const btn = document.getElementById('btn-' + key);
+  if (btn) btn.classList.toggle('active', on);
+}
+
+function activate(area) {
+  if (current) setHighlight(current, false);
+  if (current === area) {
+    current = null;
+    document.getElementById('info-card').style.display = 'none';
+    return;
+  }
+  current = area;
+  setHighlight(area, true);
+  const card = document.getElementById('info-card');
+  card.style.borderLeftColor = colors[area];
+  card.style.display = 'block';
+  const title = document.getElementById('info-title');
+  title.textContent = (area === 'Mission') ? 'Our Mission' : area;
+  title.style.color = colors[area];
+  document.getElementById('info-text').textContent = desc[area];
+}
+window.activate = activate;
+
+/* ─────────────────────────────────────────────
+   Spin toggle + loop
+   ───────────────────────────────────────────── */
+const spinBtn = document.getElementById('spin-toggle');
+spinBtn.addEventListener('click', () => {
+  autoSpin = !autoSpin;
+  spinBtn.textContent = autoSpin ? 'Pause spin' : 'Resume spin';
+});
+
+const clock = new THREE.Clock();
+function loop() {
+  requestAnimationFrame(loop);
+  const dt = clock.getDelta();
+  if (autoSpin && !dragging && !hovering) {
+    world.rotation.y += dt * 0.28;
+    world.rotation.x  = Math.sin(world.rotation.y * 0.5) * 0.10;
+  }
+  renderer.render(scene, camera);
+}
+loop();
+
+window.addEventListener('resize', () => {
+  W = stage.clientWidth; H = stage.clientHeight;
+  camera.aspect = W / H;
+  camera.updateProjectionMatrix();
+  renderer.setSize(W, H);
+  placeCamera();
+});
+</script>
+</body>
+</html>
